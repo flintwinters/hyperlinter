@@ -15,7 +15,7 @@ test('ledger stores pinned chronology atomically and preserves ordinary runs', t
   const store = new RuntimeStore(path.join(root, 'ledger.sqlite'));
   t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
   const result = correlate(snapshot(support()), files, config.chronolint);
-  const chronology = { revision: 'pinned', algorithm: 'HL119-v1' as const, options: config.chronolint,
+  const chronology = { revision: 'pinned', algorithm: 'HL119-v2' as const, options: config.chronolint,
     coverage: snapshot(support()).coverage, ...result };
   const run = store.record({ diagnostics: correlationDiagnostics(result.findings), metrics: [], chronology }, 10);
   assert.equal(run.revision, 'pinned'); assert.equal(run.errors, 0); assert.equal(run.smells, 0);

@@ -57,8 +57,9 @@
     "maximumFiles": 20,
     "minimumObservations": 30,
     "minimumShared": 5,
-    "minimumRate": 0.8,
-    "minimumLift": 2
+    "minimumLift": 2,
+    "liftTrigger": 3,
+    "rateTrigger": 0.4
   },
   "functionCalls": {
     "sourceMaximumGenerationGap": 4,

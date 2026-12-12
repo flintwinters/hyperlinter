@@ -1,9 +1,9 @@
 import type { Observation } from './observations';
-import type { TemporalFile, CorrelationFinding } from './contracts';
+import type { TemporalFile, CorrelationFinding, CorrelationTrigger } from './contracts';
 import type { ChronolintConfig } from '../config';
 
 export function pairEvidence(observations: readonly Observation[], left: number, right: number,
-  a: TemporalFile, b: TemporalFile): CorrelationFinding {
+  a: TemporalFile, b: TemporalFile): Omit<CorrelationFinding, 'triggers'> {
   let n = 0, ac = 0, bc = 0, shared = 0;
   const commits: string[] = [];
   for (const observation of observations) {
@@ -23,12 +23,22 @@ function dependency(a: TemporalFile, b: TemporalFile): CorrelationFinding['depen
   if (ab) return 'left-to-right';
   return ba ? 'right-to-left' : 'none';
 }
-export function qualifies(finding: CorrelationFinding, options: ChronolintConfig): boolean {
-  return finding.observations >= options.minimumObservations && finding.shared >= options.minimumShared
-    && finding.rates.every(rate => rate >= options.minimumRate) && finding.lift >= options.minimumLift;
+/**
+ * Independent triggers over a supported pair with at least `minimumLift` association; empty when none fires.
+ * Lift is the primary signal. The rate trigger uses the stronger rate because ownership leaks are usually
+ * one-sided: an owner rarely changes without its dependent, while the dependent often changes alone.
+ * The lift floor keeps files that are merely edited often from firing the rate trigger.
+ */
+export function triggers(finding: Omit<CorrelationFinding, 'triggers'>, options: ChronolintConfig): CorrelationTrigger[] {
+  if (finding.observations < options.minimumObservations || finding.shared < options.minimumShared
+    || finding.lift < options.minimumLift) return [];
+  const fired: CorrelationTrigger[] = [];
+  if (finding.lift >= options.liftTrigger) fired.push('lift');
+  if (Math.max(...finding.rates) >= options.rateTrigger) fired.push('rate');
+  return fired;
 }
 export function compareFindings(a: CorrelationFinding, b: CorrelationFinding): number {
-  return Math.min(...b.rates) - Math.min(...a.rates) || b.shared - a.shared || b.lift - a.lift
+  return b.lift - a.lift || b.shared - a.shared || Math.max(...b.rates) - Math.max(...a.rates)
     || comparePaths(a.paths[0], b.paths[0]) || comparePaths(a.paths[1], b.paths[1]);
 }
 export function comparePaths(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }

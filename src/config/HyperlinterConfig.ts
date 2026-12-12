@@ -27,7 +27,7 @@ const policySections = {
     minimumSeparatedPairRatio: fraction, maximumConsumerOverlap: unitInterval },
   publicSurface: { maximum: positiveInteger },
   chronolint: { window: positiveInteger, maximumFiles: positiveInteger, minimumObservations: positiveInteger,
-    minimumShared: positiveInteger, minimumRate: fraction, minimumLift: positiveNumber },
+    minimumShared: positiveInteger, minimumLift: positiveNumber, liftTrigger: positiveNumber, rateTrigger: fraction },
 } satisfies Record<string, Record<string, Validator>>;
 
 export type ChronolintConfig = PolicySections['chronolint'];

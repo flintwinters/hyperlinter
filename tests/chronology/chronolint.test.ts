@@ -17,26 +17,38 @@ test('inclusive support boundary, deterministic evidence and dependency context'
   assert.ok(finding);
   assert.equal(result.findings.length, 1);
   assert.deepEqual(result.findings[0], { paths: ['a', 'b'], modules: ['a', 'b'], observations: 30, edits: [5, 5], shared: 5,
-    rates: [1, 1], lift: 6, dependency: 'left-to-right', commits: ['0', '1', '2', '3', '4'] });
+    rates: [1, 1], lift: 6, dependency: 'left-to-right', commits: ['0', '1', '2', '3', '4'], triggers: ['lift', 'rate'] });
   assert.deepEqual(correlate(snapshot(support()), [...files].reverse(), config.chronolint), result);
   assert.deepEqual(moduleScoreDiagnostics(correlationDiagnostics(result.findings), config), []);
   assert.match(correlationDiagnostics(result.findings)[0].message, /shared invariant needs one owner/);
 });
 
-test('rejects inadequate support, asymmetry, independent high frequencies and same ownership', () => {
+test('rejects inadequate support, independent high frequencies and same ownership', () => {
   assert.equal(correlate(snapshot(support().slice(0, 29)), files, config.chronolint).findings.length, 0);
   assert.equal(correlate(snapshot(support().map((edits, i) => i === 0 ? ['a'] : edits)), files, config.chronolint).findings.length, 0);
-  assert.equal(correlate(snapshot([...support(), ['a'], ['a']]), files, config.chronolint).findings.length, 0);
   assert.equal(correlate(snapshot(Array.from({ length: 30 }, () => ['a', 'b'])), files, config.chronolint).findings.length, 0);
   assert.equal(correlate(snapshot(support()), files.map(file => ({ ...file, module: 'same' })), config.chronolint).findings.length, 0);
 });
 
-test('directional and lift thresholds are inclusive', () => {
+test('one-sided co-change fires the rate trigger alone', () => {
+  // b always changes with a; a often changes alone: N=30, edits 12/5, shared 5, rates .417/1, lift 2.5.
+  const history = snapshot([...Array.from({ length: 5 }, () => ['a', 'b']), ...Array.from({ length: 7 }, () => ['a']),
+    ...Array.from({ length: 18 }, () => ['c'])]);
+  assert.deepEqual(correlate(history, files, config.chronolint).findings.map(finding => finding.triggers), [['rate']]);
+});
+
+test('triggers fire independently and every threshold is inclusive', () => {
+  // N=30, edits 10/10, shared 8: rates .8/.8, lift 2.4.
   const history = snapshot([...Array.from({ length: 8 }, () => ['a', 'b']), ['a'], ['a'], ['b'], ['b'], ...Array.from({ length: 18 }, () => ['c'])]);
-  assert.equal(correlate(history, files, config.chronolint).findings.length, 1);
-  assert.equal(correlate(history, files, { ...config.chronolint, minimumRate: .80001 }).findings.length, 0);
-  assert.equal(correlate(history, files, { ...config.chronolint, minimumLift: 2.4 }).findings.length, 1);
-  assert.equal(correlate(history, files, { ...config.chronolint, minimumLift: 2.40001 }).findings.length, 0);
+  const fired = (options: Partial<typeof config.chronolint>) =>
+    correlate(history, files, { ...config.chronolint, ...options }).findings.map(finding => finding.triggers);
+  assert.deepEqual(fired({}), [['rate']]);
+  assert.deepEqual(fired({ rateTrigger: .8 }), [['rate']]);
+  assert.deepEqual(fired({ rateTrigger: .80001 }), []);
+  assert.deepEqual(fired({ rateTrigger: 1, liftTrigger: 2.4 }), [['lift']]);
+  assert.deepEqual(fired({ rateTrigger: 1, liftTrigger: 2.40001 }), []);
+  assert.deepEqual(fired({ minimumLift: 2.4 }), [['rate']]);
+  assert.deepEqual(fired({ minimumLift: 2.40001 }), []);
 });
 
 test('creation limits overlap; excluded renames still traverse identities', () => {
@@ -58,7 +70,8 @@ test('versioned chronology configuration rejects invalid engine policy', (t) => 
   const root = fs.mkdtempSync(path.resolve('artifacts/chronolint-config-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const chronolint of [undefined, { ...config.chronolint, window: 0 }, { ...config.chronolint, maximumFiles: 1.2 },
-    { ...config.chronolint, minimumRate: 1.01 }, { ...config.chronolint, minimumLift: 0 }]) {
+    { ...config.chronolint, rateTrigger: 1.01 }, { ...config.chronolint, liftTrigger: 0 },
+    { ...config.chronolint, minimumLift: 0 }]) {
     fs.writeFileSync(path.join(root, 'hyperlinter.config.json'), JSON.stringify({ ...config, chronolint }));
     assert.throws(() => loadHyperlinterConfig(root), /chronolint/);
   }

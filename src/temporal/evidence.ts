@@ -4,7 +4,7 @@ import type { CorrelationFinding } from './contracts';
 
 export interface ChronologyEvidence {
   readonly revision: string;
-  readonly algorithm: 'HL119-v1';
+  readonly algorithm: 'HL119-v2';
   readonly options: ChronolintConfig;
   readonly coverage: HistorySnapshot['coverage'];
   readonly filters: { readonly oversized: number; readonly eligible: number; readonly analyzedFiles: number };

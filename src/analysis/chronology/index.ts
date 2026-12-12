@@ -21,6 +21,6 @@ export function analyzeProjectChronology(
   const results = temporalRules.map(rule => rule.analyze(history, files, options));
   const findings = results.flatMap(result => result.findings);
   return { diagnostics: correlationDiagnostics(findings), metrics: models.flatMap(project => project.getAllMetrics()),
-    chronology: { revision: history.revision, algorithm: 'HL119-v1', options, coverage: history.coverage,
+    chronology: { revision: history.revision, algorithm: 'HL119-v2', options, coverage: history.coverage,
       filters: results[0].filters, findings } };
 }

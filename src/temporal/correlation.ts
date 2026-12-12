@@ -1,5 +1,5 @@
 import { observations } from './observations';
-import { pairEvidence, qualifies, compareFindings, comparePaths } from './pairEvidence';
+import { pairEvidence, triggers, compareFindings, comparePaths } from './pairEvidence';
 import type { ChronolintConfig } from '../config';
 import type { HistorySnapshot } from '../history';
 
@@ -12,8 +12,9 @@ export function correlate(history: HistorySnapshot, files: readonly TemporalFile
   for (let left = 0; left < tracked.length; left++) for (let right = left + 1; right < tracked.length; right++) {
     const a = tracked[left], b = tracked[right];
     if (a.module === b.module) continue;
-    const finding = pairEvidence(eligible, left, right, a, b);
-    if (qualifies(finding, options)) findings.push(finding);
+    const evidence = pairEvidence(eligible, left, right, a, b);
+    const fired = triggers(evidence, options);
+    if (fired.length) findings.push({ ...evidence, triggers: fired });
   }
   findings.sort(compareFindings);
   return { findings, filters: { oversized, eligible: eligible.length, analyzedFiles: tracked.length } };

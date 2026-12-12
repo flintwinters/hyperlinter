@@ -42,6 +42,8 @@ export interface StructuralModule {
 export interface PublicName {
   name: string;
   externalReferences: number;
+  /** Named by another visible signature of its module, so consumers reach it through that signature. */
+  signatureExposed?: true;
 }
 
 export interface ModuleFileMetrics {

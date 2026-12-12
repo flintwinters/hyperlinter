@@ -8,7 +8,7 @@ export const publicSurfaceRule: HyperlintRule<StructuralModel> = {
   analyze(project: StructuralModel, config: HyperlinterConfig): readonly HyperlintDiagnostic[] {
     return project.getModules().flatMap((module) => {
       const unused = project.getPublicSurface(module)
-        .filter((entry) => entry.externalReferences === 0);
+        .filter((entry) => entry.externalReferences === 0 && !entry.signatureExposed);
       const diagnostics: HyperlintDiagnostic[] = [];
       if (unused.length > 0) diagnostics.push({
         rule: 'HL102',

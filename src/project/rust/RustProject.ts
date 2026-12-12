@@ -29,6 +29,7 @@ export class RustProject implements StructuralModel {
   /** Files of the non-inline `mod name;` children each file declares. */
   private readonly childFiles = new Map<string, string[]>();
   private readonly items = new Map<string, RustItem[]>();
+  private readonly exposed = new Map<string, readonly string[]>();
   private readonly consumers = new Map<ModuleId, Map<string, Set<ModuleId>>>();
   private readonly globConsumers = new Map<ModuleId, Set<ModuleId>>();
   private readonly crossReferences = new Map<ModuleId, number>();
@@ -39,6 +40,7 @@ export class RustProject implements StructuralModel {
     const crateRoots = new Set(crates.map(({ crate }) => crate.root));
     for (const [file, facts] of files) {
       this.items.set(file, facts.items);
+      this.exposed.set(file, facts.exposed);
       this.fileModules.set(file, this.moduleOf(file, crateRoots));
     }
     for (const { scopes } of crates) {
@@ -96,9 +98,11 @@ export class RustProject implements StructuralModel {
     const names = new Set(this.filesOf(id).flatMap((file) => this.items.get(file)!.filter((item) => item.public)
       .map((item) => item.name)));
     const globs = this.globConsumers.get(id) ?? new Set();
+    const exposed = new Set(this.filesOf(id).flatMap((file) => this.exposed.get(file)!));
     return [...names].sort().map((name) => ({
       name,
       externalReferences: new Set([...globs, ...(this.consumers.get(id)?.get(name) ?? [])]).size,
+      ...(exposed.has(name) ? { signatureExposed: true as const } : {}),
     }));
   }
 

@@ -11,6 +11,8 @@ export interface ScopeFacts {
   uses: UseLeaf[];
   /** `a::b::c` token chains outside `use`, including inside macro token trees. */
   paths: string[][];
+  /** Type names a visible signature in this scope mentions; rustc rejects a less visible type there. */
+  exposed: string[];
 }
 
 let loading: Promise<Parser> | undefined;
@@ -58,7 +60,35 @@ function scopeFacts(root: Node): ScopeFacts {
 }
 
 function emptyFacts(scope: Node): ScopeFacts {
-  return { items: scopeItems(scope), modules: [], uses: [], paths: [] };
+  return { items: scopeItems(scope), modules: [], uses: [], paths: [], exposed: exposedTypes(scope) };
+}
+
+/**
+ * Signatures of visible items and of visible methods in inherent or trait
+ * impls. Function bodies and private struct fields expose nothing, and a type
+ * does not expose itself: naming it to reach its own members is a reference.
+ */
+function exposedTypes(scope: Node): string[] {
+  const pending: [Node, string | undefined][] = [];
+  for (const node of children(scope, true)) {
+    if (node.type === 'impl_item') {
+      const trait = !!node.childForFieldName('trait');
+      const target = node.childForFieldName('type');
+      const own = (target?.type === 'generic_type' ? target.childForFieldName('type') : target)?.text;
+      const body = node.childForFieldName('body');
+      for (const member of body ? children(body, true) : []) if (trait || isPublic(member)) pending.push([member, own]);
+    } else if (NAMED_ITEMS.has(node.type) && node.type !== 'mod_item' && isPublic(node)) {
+      pending.push([node, node.childForFieldName('name')?.text]);
+    }
+  }
+  const names = new Set<string>();
+  while (pending.length) {
+    const [node, own] = pending.pop()!;
+    if (node.type === 'block' || (node.type === 'field_declaration' && !isPublic(node))) continue;
+    if (node.type === 'type_identifier' && node.text !== own) names.add(node.text);
+    pending.push(...children(node).map((child): [Node, string | undefined] => [child, own]));
+  }
+  return [...names];
 }
 
 /** Token-level chains so paths inside macro token trees count like parsed paths. */

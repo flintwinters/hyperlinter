@@ -153,3 +153,16 @@ test('contract breadth deduplicates imported aliases and enum variants', async (
   assert.equal(metric.referencedContracts, 2);
   assert.ok(metric.crossModuleReferences > metric.referencedContracts);
 });
+
+test('a type named by another visible signature is consumed through it; private fields and own impls expose nothing', async (t) => {
+  const root = await workspace(t);
+  writeFileSync(path.join(root, 'app/src/util/mod.rs'), [
+    'mod strings;', 'pub const VERSION: &str = "1";', 'pub fn helper() {}', 'pub fn unused() {}',
+    'pub struct Hidden;', 'pub struct Shown;', 'pub struct Own;', 'pub struct Holder { secret: Hidden }',
+    'pub struct Returned;', 'impl Holder { pub fn shown(&self) -> Shown { Shown } fn private(&self) -> Returned { Returned } }',
+    'impl Own { pub fn new() -> Own { Own } }',
+  ].join('\n'));
+  const project = (await RustProject.load(root))!;
+  const exposed = project.getPublicSurface('app/src/util').filter((entry) => entry.signatureExposed).map(({ name }) => name);
+  assert.deepEqual(exposed, ['Shown']);
+});

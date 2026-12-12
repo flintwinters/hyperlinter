@@ -51,6 +51,21 @@ test('triggers fire independently and every threshold is inclusive', () => {
   assert.deepEqual(fired({ minimumLift: 2.40001 }), []);
 });
 
+test('nested modules and test-to-source pairs share ownership; siblings and test pairs do not', () => {
+  type Placed = { path: string; module: string };
+  const pair = (a: Placed, b: Placed) => {
+    const placed = (name: string) => name === 'a' ? a.path : name === 'b' ? b.path : name;
+    const history = snapshot(support().map(edits => edits.map(placed)));
+    return correlate({ ...history, paths: ['a', 'b', 'c'].map(placed) },
+      [{ ...a, dependencies: [] }, { ...b, dependencies: [] }, files[2]], config.chronolint).findings.length;
+  };
+  assert.equal(pair({ path: 'src/eval.rs', module: 'src/eval' }, { path: 'src/eval/atomic.rs', module: 'src/eval/atomic' }), 0);
+  assert.equal(pair({ path: 'src/eval.rs', module: 'src/eval' }, { path: 'tests/execution.rs', module: 'tests/execution' }), 0);
+  assert.equal(pair({ path: 'src/eval.rs', module: 'src/eval' }, { path: 'src/evaluation.rs', module: 'src/evaluation' }), 1);
+  assert.equal(pair({ path: 'src/t/ty.rs', module: 'src/t/ty' }, { path: 'src/t/shape.rs', module: 'src/t/shape' }), 1);
+  assert.equal(pair({ path: 'tests/a.rs', module: 'tests/a' }, { path: 'tests/b.rs', module: 'tests/b' }), 1);
+});
+
 test('creation limits overlap; excluded renames still traverse identities', () => {
   const history = snapshot(support());
   const commits = [...history.commits];

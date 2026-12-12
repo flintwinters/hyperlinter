@@ -1,5 +1,6 @@
 import { cycleWitness, stronglyConnectedComponents } from '../../graphs';
-import { functionCallGraph, moduleGenerationGaps, isTestFile } from '../../project/calls';
+import { functionCallGraph, moduleGenerationGaps } from '../../project/calls';
+import { isTestFile } from '../../project';
 import type { HyperlintRule } from '../contracts';
 
 export const functionCyclesRule: HyperlintRule = {

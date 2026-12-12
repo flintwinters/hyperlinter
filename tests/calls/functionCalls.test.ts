@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { loadHyperlinterConfig } from '../../src/config';
-import { ProjectModel } from '../../src/project';
-import { functionCallGraph, functionGenerations, moduleGenerationGaps, isTestFile } from '../../src/project/calls';
+import { isTestFile, ProjectModel } from '../../src/project';
+import { functionCallGraph, functionGenerations, moduleGenerationGaps } from '../../src/project/calls';
 import { functionCyclesRule, functionGenerationGapRule } from '../../src/rules/functionCalls';
 import { cycleWitness, stronglyConnectedComponents } from '../../src/graphs';
 

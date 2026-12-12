@@ -1,5 +1,6 @@
 import { ProjectModel } from '../src/project';
-import { functionCallGraph, moduleGenerationGaps, isTestFile } from '../src/project/calls';
+import { functionCallGraph, moduleGenerationGaps } from '../src/project/calls';
+import { isTestFile } from '../src/project';
 
 const graph = functionCallGraph(ProjectModel.fromTsConfig());
 const { generations, edges } = moduleGenerationGaps(graph);

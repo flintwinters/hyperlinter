@@ -59,7 +59,7 @@ rules remain independent; adaptive distributions can still shift with module bou
 Repeated references retain frequency evidence without inflating coupling breadth.
 Historical observations never invent newly introduced metrics.
 Regular analysis includes chronolint, which reads pinned first-parent Git snapshots through `history`;
-`temporal` owns pure advisory correlation and evidence; independent lift and stronger-rate triggers report one-sided co-change, which is how ownership leaks usually appear. Dedicated chronology
+`temporal` owns pure advisory correlation and evidence; independent lift and stronger-rate triggers report one-sided co-change across ownership (not within a module subtree, nor test-to-source), which is how ownership leaks usually appear. Dedicated chronology
 and regular runs record provenance; unavailable history is advisory in regular
 analysis and fails the dedicated command. Intentional invalid examples are `.fixture` data parsed explicitly by tests. Run `python3 manage.py check` to verify types, self-analysis, and regressions. Cohesion combines internal behavior/state groups with consumer overlap;
 keep its quantitative evidence conservative as analysis expands. Preserve

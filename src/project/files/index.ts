@@ -53,3 +53,8 @@ export function cssFiles(root: string): readonly string[] {
   return sourceFilePaths(root, [root]).filter(file => file.endsWith('.css'))
     .map(file => path.relative(root, file).split(path.sep).join('/')).sort();
 }
+
+/** Paths own source/test policy, including colocated tests and test helpers. */
+export function isTestFile(file: string): boolean {
+  return /(?:^|\/)(?:tests?|__tests__)(?:\/)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file.replaceAll('\\', '/'));
+}
